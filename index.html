@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>スマホ説明ツール（税金対策試算＋PDFビジュアル差替）</title>
+  <style>
+    :root{
+      --brand:#578899; --ink:#1c2731; --bg:#f8fafc; --card:#ffffff; --muted:#6b7785;
+      --shadow:0 6px 18px rgba(0,0,0,.08); --radius:16px; --grid:#e5eef7;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+    .wrap{max-width:960px;margin:auto;padding:12px}
+    header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #e7eef5}
+    .headbar{display:flex;gap:10px;align-items:center;padding:10px 12px}
+    .logo .dot{width:18px;height:18px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 6px #57889922;display:inline-block}
+    .title{font-weight:800;margin-left:8px}
+    .nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 12px 12px}
+    .tabbtn{border:none;border-radius:999px;background:#e7eef5;color:#244455;padding:10px 12px;font-weight:700}
+    .tabbtn.active{background:var(--brand);color:#fff;box-shadow:var(--shadow)}
+    main{padding:12px}
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin:10px 0}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .small{font-size:13px}
+    label{font-size:12px;color:#4b5a69;margin-bottom:4px;display:block}
+    input[type="number"],select{width:100%;padding:12px;border:1px solid #d6e2ee;border-radius:12px;background:#fff;font-size:16px}
+    .kpi{display:flex;align-items:baseline;gap:6px}
+    .kpi .big{font-size:28px;font-weight:800}
+    .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 10px;font-weight:700;font-size:12px}
+    .pill.ok{background:#e8f7ee;color:#0a7a2f}
+    .pill.bad{background:#feeeef;color:#b4232c}
+    .pill.ghost{background:#e7eef5;color:#244455}
+    .sep{height:1px;background:#e7eef5;margin:10px 0}
+
+    .gallery{display:flex;flex-direction:column;gap:10px}
+    .gallery .mainimg{width:100%;height:auto;border-radius:12px;border:1px solid var(--grid);box-shadow:var(--shadow)}
+    .gallery .thumbs{display:flex;gap:8px;overflow:auto}
+    .gallery .thumb{height:80px;border:2px solid transparent;border-radius:10px;cursor:pointer}
+    .gallery .thumb.active{border-color:var(--brand)}
+
+    .foot{font-size:12px;color:var(--muted);text-align:center;padding:14px}
+    @media (min-width:760px){ .nav{grid-template-columns:repeat(6,1fr)} }
+  </style>
+</head>
+<body>
+<header>
+  <div class="headbar">
+    <div class="logo"><span class="dot"></span></div>
+    <div class="title">スマホ説明ツール</div>
+    <div class="small" style="color:#6b7785">（税金対策は試算可／他はPDFビジュアル差替）</div>
+  </div>
+  <div class="nav wrap">
+    <button class="tabbtn active" data-tab="tax">税金対策（試算）</button>
+    <button class="tabbtn" data-tab="dep">減価償却</button>
+    <button class="tabbtn" data-tab="loan">借入金</button>
+    <button class="tabbtn" data-tab="profit">黒字経営</button>
+    <button class="tabbtn" data-tab="adj1">加減算</button>
+    <button class="tabbtn" data-tab="adj2">加減算(2)</button>
+    <button class="tabbtn" data-tab="inv">適正在庫</button>
+    <button class="tabbtn" data-tab="cost">費用</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 税金対策（唯一のインタラクティブ） -->
+  <section id="tab-tax" class="tab card">
+    <h3>税金対策シミュレーター</h3>
+    <p class="small" style="color:#6b7785">※原本例（利益200万円／税率30%／支出100万円）を既定値に反映</p>
+    <div class="row">
+      <div>
+        <label>今期見込み利益（円）</label>
+        <input id="p" type="number" inputmode="numeric" value="2000000" step="10000" min="0" />
+      </div>
+      <div>
+        <label>実効税率（％）</label>
+        <input id="t" type="number" inputmode="decimal" value="30" step="0.1" min="0" max="100" />
+      </div>
+      <div>
+        <label>税金対策の支出（円）</label>
+        <input id="e" type="number" inputmode="numeric" value="1000000" step="10000" min="0" />
+      </div>
+      <div>
+        <label>赤字時の税額扱い</label>
+        <select id="lossRule">
+          <option value="zero" selected>原則：赤字は当期税額0円（均等割等は別）</option>
+        </select>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="row">
+      <div class="card">
+        <div class="pill ghost">税金対策なし</div>
+        <div class="kpi"><span class="big" id="tax0">-</span><span> の税金</span></div>
+        <div class="kpi"><span class="big" id="out0">-</span><span> のキャッシュ流出合計</span></div>
+        <p class="small" style="color:#6b7785">税額＝利益×税率</p>
+      </div>
+      <div class="card">
+        <div class="pill ghost">税金対策あり</div>
+        <div class="kpi"><span class="big" id="tax1">-</span><span> の税金</span></div>
+        <div class="kpi"><span class="big" id="out1">-</span><span> のキャッシュ流出合計（税＋支出）</span></div>
+        <p class="small" style="color:#6b7785">流出合計＝支出＋max(0, 利益−支出)×税率</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="kpi"><span class="big" id="save">-</span><span> の税金が減る</span></div>
+          <p class="small" style="color:#6b7785">税金対策による税額減少</p>
+        </div>
+        <div>
+          <div class="kpi"><span class="big" id="delta">-</span><span> のキャッシュ増減</span></div>
+          <div id="deltaBadge" class="pill bad">原則：現金は減る</div>
+        </div>
+      </div>
+      <div class="small" style="border-left:4px solid var(--brand);padding:8px 12px;background:#f0f7fb;border-radius:10px" id="explain">
+        差額＝支出×(1−税率)。税率が100%未満なら単なる「経費化」は原則キャッシュ減少です。
+      </div>
+    </div>
+  </section>
+
+  <!-- 以下タブはPDF画像のビジュアルを表示（サムネで切替） -->
+  <section id="tab-dep" class="tab card" style="display:none">
+    <h3>減価償却（PDFビジュアル）</h3>
+    <div class="gallery" data-tab="dep"></div>
+  </section>
+  <section id="tab-loan" class="tab card" style="display:none">
+    <h3>借入金（PDFビジュアル）</h3>
+    <div class="gallery" data-tab="loan"></div>
+  </section>
+  <section id="tab-profit" class="tab card" style="display:none">
+    <h3>黒字経営（PDFビジュアル）</h3>
+    <div class="gallery" data-tab="profit"></div>
+  </section>
+  <section id="tab-adj1" class="tab card" style="display:none">
+    <h3>加減算（PDFビジュアル）</h3>
+    <div class="gallery" data-tab="adj1"></div>
+  </section>
+  <section id="tab-adj2" class="tab card" style="display:none">
+    <h3>加減算(2)（PDFビジュアル）</h3>
+    <div class="gallery" data-tab="adj2"></div>
+  </section>
+  <section id="tab-inv" class="tab card" style="display:none">
+    <h3>適正在庫（PDFビジュアル）</h3>
+    <div class="gallery" data-tab="inv"></div>
+  </section>
+  <section id="tab-cost" class="tab card" style="display:none">
+    <h3>費用（PDFビジュアル）</h3>
+    <div class="gallery" data-tab="cost"></div>
+  </section>
+</main>
+
+<div class="foot">出典：お預かりExcel／PDF（PDFは「門脇さんパンフレット」）。画像は <code>pdf_imgs/パンフPDF_p*.png</code> を参照します。｜© Matsumoto Kaikei</div>
+
+<script>
+  // === 画像の配置 ===
+  // 下記のマッピングは、「門脇さんパンフレット.pdf」を画像化したファイル
+  //   pdf_imgs/パンフPDF_p1.png, pdf_imgs/パンフPDF_p2.png, ...
+  // を前提にしています（同名で配置してください）。
+  // 必要に応じてページ番号を変更してください。
+  const pagesByTab = {
+    dep:   [6, 7, 10],   // 減価償却
+    loan:  [1],          // 借入金
+    profit:[12],         // 黒字経営
+    adj1:  [6, 9, 7],    // 加減算
+    adj2:  [6, 9, 7],    // 加減算(2)
+    inv:   [1],          // 適正在庫
+    cost:  [1],          // 費用
+  };
+
+  const fmt = new Intl.NumberFormat('ja-JP',{maximumFractionDigits:0});
+  const yen = v => '¥' + fmt.format(Math.round(v||0));
+
+  // === タブ切替 ===
+  const tabs = document.querySelectorAll('.tabbtn');
+  const sections = {
+    tax: document.getElementById('tab-tax'),
+    dep: document.getElementById('tab-dep'),
+    loan: document.getElementById('tab-loan'),
+    profit: document.getElementById('tab-profit'),
+    adj1: document.getElementById('tab-adj1'),
+    adj2: document.getElementById('tab-adj2'),
+    inv: document.getElementById('tab-inv'),
+    cost: document.getElementById('tab-cost'),
+  };
+  tabs.forEach(b=>b.addEventListener('click',()=>{
+    tabs.forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const id = b.dataset.tab;
+    Object.values(sections).forEach(s=>s.style.display='none');
+    sections[id].style.display='block';
+    history.replaceState(null,'',`#${id}`);
+  }));
+  const h = (location.hash||'#tax').replace('#','');
+  const btn = Array.from(tabs).find(x=>x.dataset.tab===h); if(btn) btn.click();
+
+  // === PDFギャラリー生成 ===
+  function buildGallery(container, pages){
+    if(!pages || pages.length===0){ container.innerHTML = '<div class="small" style="color:#6b7785">（該当ページが未設定です）</div>'; return; }
+    const main = document.createElement('img');
+    main.className = 'mainimg';
+    main.alt = 'main';
+    main.src = `pdf_imgs/パンフPDF_p${pages[0]}.png`;
+    main.onerror = ()=>{ main.style.display='none'; };
+
+    const thumbs = document.createElement('div');
+    thumbs.className = 'thumbs';
+
+    pages.forEach((p,i)=>{
+      const th = document.createElement('img');
+      th.className = 'thumb';
+      th.alt = `p${p}`;
+      th.src = `pdf_imgs/パンフPDF_p${p}.png`;
+      th.onerror = ()=>{ th.style.display='none'; };
+      th.addEventListener('click',()=>{
+        main.src = `pdf_imgs/パンフPDF_p${p}.png`;
+        container.querySelectorAll('.thumb').forEach(x=>x.classList.remove('active'));
+        th.classList.add('active');
+      });
+      if(i===0) th.classList.add('active');
+      thumbs.appendChild(th);
+    });
+
+    container.appendChild(main);
+    container.appendChild(thumbs);
+  }
+
+  document.querySelectorAll('.gallery').forEach(g=>{
+    const tab = g.getAttribute('data-tab');
+    buildGallery(g, pagesByTab[tab]);
+  });
+
+  // === 税金対策 計算 ===
+  const P = document.getElementById('p');
+  const T = document.getElementById('t');
+  const E = document.getElementById('e');
+  const tax0 = document.getElementById('tax0');
+  const out0 = document.getElementById('out0');
+  const tax1 = document.getElementById('tax1');
+  const out1 = document.getElementById('out1');
+  const save = document.getElementById('save');
+  const delta = document.getElementById('delta');
+  const deltaBadge = document.getElementById('deltaBadge');
+  const explain = document.getElementById('explain');
+
+  function calc(){
+    const p = +P.value||0;
+    const t = (+T.value||0)/100;
+    const e = +E.value||0;
+
+    const tax_without = Math.max(0, p*t);
+    const out_without = tax_without;
+
+    const post = p - e;
+    const tax_with = post>0 ? post*t : 0;
+    const out_with = e + tax_with;
+
+    const saved = tax_without - tax_with;
+    const diff = out_with - out_without;
+
+    tax0.textContent = yen(tax_without);
+    out0.textContent = yen(out_without);
+    tax1.textContent = yen(tax_with);
+    out1.textContent = yen(out_with);
+    save.textContent = yen(saved);
+    delta.textContent = (diff>=0?'+':'') + yen(diff).replace('¥','¥');
+
+    if(diff>0){ deltaBadge.textContent='原則：現金は減る'; deltaBadge.className='pill bad'; }
+    else if(diff<0){ deltaBadge.textContent='現金は増える（例外）'; deltaBadge.className='pill ok'; }
+    else{ deltaBadge.textContent='現金増減なし'; deltaBadge.className='pill ghost'; }
+
+    explain.innerHTML = `差額＝支出×(1−税率)。例：税率 ${(t*100).toFixed(1)}% なら支出の <strong>${(100-(t*100)).toFixed(1)}%</strong> が持ち出し。`;
+  }
+  ;[P,T,E].forEach(el=>el.addEventListener('input',calc));
+  calc();
+</script>
+</body>
+</html>
